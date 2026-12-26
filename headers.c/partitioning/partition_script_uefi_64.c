@@ -23,32 +23,47 @@
 //run_parted_command is good abstraction but there's np sureity that a correct path would be fed to it 
 // !!!!!!! SO MAKE SURE TO ADD CHECKING TO THE GIVEN ARGV TOO BEFORE CALLING run_parted_command.
 //
-char efi_part[64] = {0};
-char root_part[64] = {0};
+char efi_part[300] = {0};
+char root_part[300] = {0};
 //
-char* common_disk_devices[] = {"vda","vdb","sda","sdb"};
-// only for sata usb and virtual box drivers first.
-//
+char* common_disk_devices[] = {"vda", "vdb", "sda", "sdb", "loop0"};
+int NUM_COMMON_DISK_DEVICES = 5;
+/* 
+ * only for sata usb and virtual box drivers first.
+ * loop0 is only for running docker --> ima too lazy to implement a good
+ * alt solution XP
+ * */
 #include <linux/fs.h> // ===> it contains the blueprint specifications for how the linux os handles filesystems, block drives and raw storage devices.
 // it contains raw highly specific numbers inside this - enginners have mapped those numbers to text words ( macros ) can i manually handle instead of using this 0_0 :P 
-int partition_uefi64(char* partitions_to_be_made[],char* argv[]){
+int partition_uefi64(char* partitions_to_be_made[],char* argv[]){ 
+  /*
+   * back at it after long -- so basically the plan was that
+   * partitions_to_be_made will let the person decide what partitions to
+   * make but i decided mid way through the making of this that i don't
+   * like the idea and i want it to be a handling all file.. 
+   *
+   * for now it will be here to be upgraded as a feature later.
+   * */
+  (void)partitions_to_be_made;
+  //
   DIR* dir_partition = opendir("/dev");
-  if(!dir_partition){perror("opening /dev failed:"); closedir(dir_partition);
+  if(!dir_partition){
+    perror("opening /dev failed:");
     exit(1);}
   
   int null_counter = 0;
-  int recheck_counter = 0;
-  if(user_confirm_status("readdir to be called (starting elevator and goto):") == 0){
+
+  if(user_confirm_status("readdir to be called (starting elevator and goto): ") == 0){
     perror("readdir cancelled: \n");
     closedir(dir_partition);
     exit(1);}
 
-  struct dirent* dir_partition_elements = readdir(dir_partition);
+  struct dirent* dir_partition_elements;
 goto_cause_i_am_lazy:
   dir_partition_elements = readdir(dir_partition);
   //
   //
-  if(dir_partition_elements == NULL){printf("dir_partition_elements is null");
+  if(dir_partition_elements == NULL){printf("dir_partition_elements is null Or no elements was found xP\n");
     closedir(dir_partition);
     exit(1);
     
@@ -59,50 +74,55 @@ goto_cause_i_am_lazy:
   int device_check = 0;
   // technically the issue is that now whatever the first element there is in /dev after . and .. would be taken there is not checking
   // device detection doesn't validate the target device
-  for(int temp_i = 3; temp_i >= 0; temp_i--){
+  for(int temp_i = NUM_COMMON_DISK_DEVICES - 1; temp_i >= 0; temp_i--){
     device_check = device_check ||
       (strcmp(dir_partition_elements->d_name,common_disk_devices[temp_i]) == 0);
   }
   if((dir_partition_elements == NULL ) || (device_check==0)){
     //
     if(dir_partition_elements == NULL){
-      printf("Nothing in /dev wtf ?");
+      printf("\nNothing in /dev wtf ?\n");
       closedir(dir_partition);
       exit(1);
     }
     null_counter++;
-    if(null_counter < 100){
+    if(null_counter < 1000){
       goto goto_cause_i_am_lazy;
     }
-    printf("Are you sure this is the device? /dev/%s \n",
+    //
+    //
+    //
+    //
+    printf("\nAre you sure this is the device? /dev/%s",
            dir_partition_elements->d_name);
-    if(user_confirm_status("calling device confirmation:") == 0){
-      perror("\n niga wtf ? >>_>> it contains no such partitions counter reached over 100: \n");
-      if(recheck_counter != 1){
-        recheck_counter++;
+    if(user_confirm_status("calling device confirmation: ") == 0){
+      int t_n;
+      printf("\n niga wtf ? >>_>> counter reached over 1000 wanna continue ? (1,0): ");
+
+      if(scanf("%d",&t_n) == 1 && t_n == 1){
         null_counter = 0;
         goto goto_cause_i_am_lazy;
       }
-      else{
-        closedir(dir_partition);
-        exit(1);
-      }
+      closedir(dir_partition);
+      exit(1);
     }
     else {
       perror("that device contains no such partitions.");
       closedir(dir_partition);
       exit(1);
     }
-   // dangerous stuff because i am very lazy :P 
-    // technically should have used a loop somehow but that would mean restructuring a lot of stuff 
   }
-  
-  else {
-    perror("device not found:");
-    closedir(dir_partition);
-    exit(1);
+  // Now we only reach here when we check the device really.
+  printf("\nAre you sure this is the device? /dev/%s",
+         dir_partition_elements->d_name);
+  if (user_confirm_status("calling device confirmation:") == 0) {
+    // User said 0 (not this drive) -> reset counter and keep scanning /dev for another drive!
+    null_counter = 0;
+    goto goto_cause_i_am_lazy;
   }
-  char partition_disk_path[64];
+
+
+  char partition_disk_path[300];
   snprintf(partition_disk_path,sizeof(partition_disk_path),
              "/dev/%s",dir_partition_elements->d_name);
 
@@ -164,10 +184,10 @@ goto_cause_i_am_lazy:
   //
   //
   //here it would be a problem if its something else except /dev/vda - recalling this would make this entire thing to go again and take on a already formatted disk.
-  if(argv == NULL && uefi_check && user_confirm_status("passing default args to path names:")){
-    printf("NULL args : using default:");
+  if(argv == NULL && uefi_check && user_confirm_status("passing default args to path names: ")){
+    printf("\nNULL args : using default:");
 
-    char abs_disk_path[64];
+    char abs_disk_path[300];
     snprintf(abs_disk_path,sizeof(abs_disk_path),
              "/dev/%s",dir_partition_elements->d_name);
     // wtf i don't know what i did with the snprintf but apparently the dir_partition_elements would pass that thign as a string and that won't work 
@@ -181,7 +201,7 @@ goto_cause_i_am_lazy:
       "gpt",
       NULL
     };
-    if(user_confirm_status("mklabel formatting called:") == 0){
+    if(user_confirm_status("mklabel formatting called: ") == 0){
       closedir(dir_partition);
       close(partition_file_fd);
       exit(1);}
@@ -195,7 +215,14 @@ goto_cause_i_am_lazy:
     "primary","fat32","1MiB","513MiB",NULL};
     // mkpart hasn't made or changed the file systems - it simply divided the chunk of /dev/whatever and told the kernel sector a to b is locked :)
     // that partititon doesn't have any table, sturcture or concept of files and stuff 
-    //
+  
+     
+    char last_char = dir_partition_elements->d_name[strlen(
+      dir_partition_elements->d_name) - 1];
+    // gotta make sure what exactly it is -- can't always add same thing at
+    // the end of every device i found
+    const char* part_sep = (last_char >= '0' && last_char <= '9') ? "p" : "";
+
     // primary : simply for the older mbr types - crucial for them - parted is forcing to use it becuase it want to be backwardly compatible - useless on gpt disks.
     // fat32 : ??? wtf is a hex marker?
     int efi_status = run_parted_command(efi_partition);
@@ -203,7 +230,7 @@ goto_cause_i_am_lazy:
     if(efi_status == 0){
       if( strcmp(partition_disk_path,efi_part) != 0){
         snprintf(efi_part,sizeof(efi_part),
-                "/dev/%s1",dir_partition_elements->d_name);
+                "/dev/%s%s1",dir_partition_elements->d_name, part_sep);
       }
       else {
         closedir(dir_partition);
@@ -261,14 +288,14 @@ goto_cause_i_am_lazy:
     // why tf do i need root_part when i have mklabel_disk_path ?????????
     if( strcmp(partition_disk_path,root_part) != 0){
       snprintf(root_part,sizeof(root_part),
-              "/dev/%s2",dir_partition_elements->d_name); // are you sure this is the right element? what about /dev/sda1 and something like that ?
+              "/dev/%s%s2",dir_partition_elements->d_name,part_sep); // are you sure this is the right element? what about /dev/sda1 and something like that ?
     }
     //
     //now root partiton ;
     char* root_partition[] = {"parted","-s",abs_disk_path,"mkpart",
       "ext4","513MiB","100%",NULL}; // use 100% of the remaining starting from 513 MiB and make it ext4
     //
-    if(user_confirm_status("calling root_partition for run_parted_command") == 0){
+    if(user_confirm_status("calling root_partition for run_parted_command: ") == 0){
       closedir(dir_partition);
       close(partition_file_fd);
       exit(1);
@@ -323,6 +350,7 @@ goto_cause_i_am_lazy:
     exit(1);
   }
 
+  close(partition_file_fd);
   return 0;
 }
 
