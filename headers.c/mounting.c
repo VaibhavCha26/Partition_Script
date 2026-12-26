@@ -160,7 +160,7 @@ int mounting_status(char efi_user_part[64], char root_user_part[64])
     // again same making the kernel wait problem
     //
     int user_confirmation_called_default_args = 
-      user_confirm_status("NULL passed (user pref option not implemented) Default values are being used :) ");
+      user_confirm_status("NULL passed (user pref option not implemented) Default values are being used XD : ");
     
     if(user_confirmation_called_default_args == 0){exit(1);}
     if(mount(root_user_part,
