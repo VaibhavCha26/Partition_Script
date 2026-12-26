@@ -8,7 +8,8 @@ SOURCES = install_script.c \
           headers.c/partitioning/partition_script_uefi_64.c \
           headers.c/partitioning/format_partitioned_space.c \
           headers.c/dir_making_options/pacstrap/pacstrap_call.c \
-          headers.c/dir_making_options/pacstrap/pacstrap_option.c
+					headers.c/safety_steps/user_confirmation.c \
+          headers.c/dir_making_options/pacstrap/pacstrap_option.c 
 OBJECTS = $(SOURCES:.c=.o)
 
 all: $(TARGET)
