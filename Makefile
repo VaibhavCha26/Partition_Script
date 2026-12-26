@@ -20,6 +20,12 @@ $(TARGET): $(OBJECTS)
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
+docker-build:
+	sudo docker build -f docker/Dockerfile -t arch-c-installer .
+
+docker-run:
+	sudo docker run -it --rm --privileged arch-c-installer
+
 clean:
 	rm -f $(OBJECTS) $(TARGET)
 
